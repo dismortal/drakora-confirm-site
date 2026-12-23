@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#100d19" />
+  <title>Drakora — Email confirmation</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; color: #f7f3ff; background: radial-gradient(ellipse at 50% 0%, #38205a 0%, #171022 38%, #0c0a12 78%); }
+    main { width: min(100%, 520px); text-align: center; padding: 42px 28px; border: 1px solid #443451; border-radius: 28px; background: rgba(28, 23, 39, .96); box-shadow: 0 24px 80px #0008; }
+    .mark { font-size: 54px; line-height: 1; margin-bottom: 12px; }
+    h1 { margin: 0; font-size: clamp(30px, 8vw, 42px); letter-spacing: -.04em; }
+    .sub { margin: 12px 0 28px; color: #bcb2ca; line-height: 1.6; }
+    .status { min-height: 54px; margin: 0; color: #c9c1d3; line-height: 1.55; }
+    .success { color: #76e6a1; }
+    .error { color: #ff8b9b; }
+    .waiting { color: #d7c8f2; }
+    .small { margin-top: 28px; font-size: 12px; color: #81768f; }
+    .pill { display: inline-block; margin-bottom: 18px; padding: 7px 12px; border: 1px solid #514363; border-radius: 999px; color: #d9c8ff; font-size: 12px; letter-spacing: .08em; }
+    a { color: #d9b8ff; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark" aria-hidden="true">🐉</div>
+    <div class="pill">DRAKORA ACCOUNT</div>
+    <h1 id="heading">Checking your email link…</h1>
+    <p class="sub" id="subtitle">Please wait while we check the confirmation result.</p>
+    <p class="status waiting" id="status" role="status" aria-live="polite">Checking securely…</p>
+    <p class="small">Your journey starts here · Drakora</p>
+  </main>
+  <script>
+    (() => {
+      const heading = document.getElementById('heading');
+      const subtitle = document.getElementById('subtitle');
+      const status = document.getElementById('status');
+      const params = new URLSearchParams(window.location.search);
+      const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+
+      const error = params.get('error_description') || hash.get('error_description');
+      const errorCode = params.get('error_code') || hash.get('error_code');
+      const errorType = params.get('error') || hash.get('error');
+      const type = params.get('type') || hash.get('type');
+      const accessToken = hash.get('access_token');
+      const code = params.get('code');
+
+      if (error || errorType) {
+        heading.textContent = 'Confirmation link expired';
+        subtitle.textContent = 'We could not confirm this email address.';
+        status.className = 'status error';
+        status.textContent = error || (errorCode === 'otp_expired' ? 'This link has expired or has already been used. Please request a new confirmation email in Drakora.' : 'The confirmation link is invalid. Please request a new email in Drakora.');
+        return;
+      }
+
+      // Supabase's standard ConfirmationURL verifies the email before redirecting here.
+      // A successful redirect normally includes the signup type and session tokens in the URL fragment.
+      if ((type === 'signup' || type === 'email') && (accessToken || hash.get('refresh_token'))) {
+        heading.textContent = 'Email confirmed!';
+        subtitle.textContent = 'Your Drakora account is ready.';
+        status.className = 'status success';
+        status.textContent = 'Your email address has been confirmed successfully. You can return to Drakora and log in.';
+        return;
+      }
+
+      // Some Supabase configurations return a PKCE code instead of tokens in the URL fragment.
+      if (code) {
+        heading.textContent = 'Email link received';
+        subtitle.textContent = 'The confirmation link has been processed.';
+        status.className = 'status success';
+        status.textContent = 'Please return to Drakora and try logging in. If the app still asks you to confirm your email, request a fresh confirmation email.';
+        return;
+      }
+
+      heading.textContent = 'Open the confirmation email';
+      subtitle.textContent = 'Use the newest confirmation link sent by Drakora.';
+      status.className = 'status waiting';
+      status.textContent = 'This page did not receive a confirmation result. Open the link in your latest Drakora email. If it has expired, request a new email.';
+    })();
+  </script>
+</body>
+</html>
